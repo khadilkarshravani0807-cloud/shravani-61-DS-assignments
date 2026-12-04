@@ -1,0 +1,489 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <string>
+#include <algorithm>
+#include <climits>
+#include <functional>
+using namespace std;
+
+const int INF = INT_MAX;
+
+struct Road {
+    int u, v, cost;
+};
+
+// Disjoint Set for Kruskal's Algorithm
+class DSU {
+    vector<int> parent, rankValue;
+
+public:
+    DSU(int n) {
+        parent.resize(n);
+        rankValue.resize(n, 0);
+
+        for (int i = 0; i < n; i++)
+            parent[i] = i;
+    }
+
+    int find(int x) {
+        if (parent[x] != x)
+            parent[x] = find(parent[x]);
+        return parent[x];
+    }
+
+    bool unite(int a, int b) {
+        a = find(a);
+        b = find(b);
+
+        if (a == b)
+            return false;
+
+        if (rankValue[a] < rankValue[b])
+            swap(a, b);
+
+        parent[b] = a;
+
+        if (rankValue[a] == rankValue[b])
+            rankValue[a]++;
+
+        return true;
+    }
+};
+
+class SmartCity {
+    int V;
+    vector<string> locations;
+    vector<vector<pair<int, int>>> adj;
+    vector<Road> roads;
+
+public:
+    SmartCity() {
+        V = 0;
+    }
+
+    void addLocation() {
+        string name;
+
+        cout << "Enter location name: ";
+        getline(cin >> ws, name);
+
+        locations.push_back(name);
+        adj.push_back(vector<pair<int, int>>());
+        V++;
+
+        cout << "Location added successfully!\n";
+    }
+
+    void addRoad() {
+        if (V < 2) {
+            cout << "Add at least two locations first.\n";
+            return;
+        }
+
+        int u, v, cost;
+
+        displayLocations();
+
+        cout << "Enter first location number: ";
+        cin >> u;
+
+        cout << "Enter second location number: ";
+        cin >> v;
+
+        cout << "Enter road distance/cost: ";
+        cin >> cost;
+
+        if (u < 1 || u > V || v < 1 || v > V ||
+            u == v || cost <= 0) {
+            cout << "Invalid road details!\n";
+            return;
+        }
+
+        u--;
+        v--;
+
+        adj[u].push_back({v, cost});
+        adj[v].push_back({u, cost});
+
+        roads.push_back({u, v, cost});
+
+        cout << "Road added successfully!\n";
+    }
+
+    void displayLocations() {
+        cout << "\nAvailable Locations:\n";
+
+        for (int i = 0; i < V; i++) {
+            cout << i + 1 << ". " << locations[i] << endl;
+        }
+    }
+
+    // Breadth First Search
+    void BFS(int start) {
+        if (start < 0 || start >= V) {
+            cout << "Invalid location!\n";
+            return;
+        }
+
+        vector<bool> visited(V, false);
+        queue<int> q;
+
+        visited[start] = true;
+        q.push(start);
+
+        cout << "BFS Traversal: ";
+
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+
+            cout << locations[u] << " ";
+
+            for (auto edge : adj[u]) {
+                int v = edge.first;
+
+                if (!visited[v]) {
+                    visited[v] = true;
+                    q.push(v);
+                }
+            }
+        }
+
+        cout << endl;
+    }
+
+    // Depth First Search
+    void DFSUtil(int u, vector<bool>& visited) {
+        visited[u] = true;
+        cout << locations[u] << " ";
+
+        for (auto edge : adj[u]) {
+            int v = edge.first;
+
+            if (!visited[v])
+                DFSUtil(v, visited);
+        }
+    }
+
+    void DFS(int start) {
+        if (start < 0 || start >= V) {
+            cout << "Invalid location!\n";
+            return;
+        }
+
+        vector<bool> visited(V, false);
+
+        cout << "DFS Traversal: ";
+        DFSUtil(start, visited);
+
+        cout << endl;
+    }
+
+    // Dijkstra's Shortest Path Algorithm
+    void dijkstra(int source, int destination) {
+        if (source < 0 || source >= V ||
+            destination < 0 || destination >= V) {
+            cout << "Invalid location!\n";
+            return;
+        }
+
+        vector<int> dist(V, INF);
+        vector<int> parent(V, -1);
+
+        priority_queue<
+            pair<int, int>,
+            vector<pair<int, int>>,
+            greater<pair<int, int>>
+        > pq;
+
+        dist[source] = 0;
+        pq.push({0, source});
+
+        while (!pq.empty()) {
+            int d = pq.top().first;
+            int u = pq.top().second;
+            pq.pop();
+
+            if (d > dist[u])
+                continue;
+
+            for (auto edge : adj[u]) {
+                int v = edge.first;
+                int weight = edge.second;
+
+                if (dist[u] != INF &&
+                    dist[u] + weight < dist[v]) {
+
+                    dist[v] = dist[u] + weight;
+                    parent[v] = u;
+
+                    pq.push({dist[v], v});
+                }
+            }
+        }
+
+        if (dist[destination] == INF) {
+            cout << "No route available between these locations.\n";
+            return;
+        }
+
+        vector<int> path;
+
+        for (int v = destination; v != -1; v = parent[v])
+            path.push_back(v);
+
+        reverse(path.begin(), path.end());
+
+        cout << "Shortest Route: ";
+
+        for (int i = 0; i < path.size(); i++) {
+            cout << locations[path[i]];
+
+            if (i != path.size() - 1)
+                cout << " -> ";
+        }
+
+        cout << "\nTotal Distance: " << dist[destination] << endl;
+    }
+
+    // Prim's Minimum Spanning Tree Algorithm
+    void primMST() {
+        if (V == 0) {
+            cout << "No locations available!\n";
+            return;
+        }
+
+        vector<int> key(V, INF);
+        vector<int> parent(V, -1);
+        vector<bool> inMST(V, false);
+
+        priority_queue<
+            pair<int, int>,
+            vector<pair<int, int>>,
+            greater<pair<int, int>>
+        > pq;
+
+        key[0] = 0;
+        pq.push({0, 0});
+
+        int totalCost = 0;
+        int count = 0;
+
+        cout << "\nPrim's Minimum Cost Road Network:\n";
+
+        while (!pq.empty()) {
+            int u = pq.top().second;
+            pq.pop();
+
+            if (inMST[u])
+                continue;
+
+            inMST[u] = true;
+            count++;
+
+            if (parent[u] != -1) {
+                cout << locations[parent[u]] << " - "
+                     << locations[u] << " : "
+                     << key[u] << endl;
+
+                totalCost += key[u];
+            }
+
+            for (auto edge : adj[u]) {
+                int v = edge.first;
+                int weight = edge.second;
+
+                if (!inMST[v] && weight < key[v]) {
+                    key[v] = weight;
+                    parent[v] = u;
+                    pq.push({key[v], v});
+                }
+            }
+        }
+
+        if (count != V) {
+            cout << "Graph is disconnected. A complete network cannot be formed.\n";
+            return;
+        }
+
+        cout << "Total Minimum Cost: " << totalCost << endl;
+    }
+
+    // Merge Sort for Divide and Conquer
+    void merge(vector<Road>& arr, int left, int mid, int right) {
+        vector<Road> temp;
+
+        int i = left;
+        int j = mid + 1;
+
+        while (i <= mid && j <= right) {
+            if (arr[i].cost <= arr[j].cost)
+                temp.push_back(arr[i++]);
+            else
+                temp.push_back(arr[j++]);
+        }
+
+        while (i <= mid)
+            temp.push_back(arr[i++]);
+
+        while (j <= right)
+            temp.push_back(arr[j++]);
+
+        for (int k = 0; k < temp.size(); k++)
+            arr[left + k] = temp[k];
+    }
+
+    void mergeSort(vector<Road>& arr, int left, int right) {
+        if (left >= right)
+            return;
+
+        int mid = left + (right - left) / 2;
+
+        mergeSort(arr, left, mid);
+        mergeSort(arr, mid + 1, right);
+
+        merge(arr, left, mid, right);
+    }
+
+    // Kruskal's Minimum Spanning Tree Algorithm
+    void kruskalMST() {
+        if (V == 0) {
+            cout << "No locations available!\n";
+            return;
+        }
+
+        vector<Road> sortedRoads = roads;
+
+        if (!sortedRoads.empty())
+            mergeSort(sortedRoads, 0, sortedRoads.size() - 1);
+
+        DSU dsu(V);
+
+        int totalCost = 0;
+        int count = 0;
+
+        cout << "\nKruskal's Minimum Cost Road Network:\n";
+
+        for (auto road : sortedRoads) {
+            if (dsu.unite(road.u, road.v)) {
+                cout << locations[road.u] << " - "
+                     << locations[road.v] << " : "
+                     << road.cost << endl;
+
+                totalCost += road.cost;
+                count++;
+            }
+        }
+
+        if (count != V - 1) {
+            cout << "Graph is disconnected. A complete network cannot be formed.\n";
+            return;
+        }
+
+        cout << "Total Minimum Cost: " << totalCost << endl;
+    }
+
+    void displayRoads() {
+        cout << "\nAvailable Roads:\n";
+
+        if (roads.empty()) {
+            cout << "No roads available.\n";
+            return;
+        }
+
+        for (auto road : roads) {
+            cout << locations[road.u] << " - "
+                 << locations[road.v] << " : "
+                 << road.cost << endl;
+        }
+    }
+
+    void menu() {
+        int choice, start, destination;
+
+        do {
+            cout << "\n===== SMART CITY ROAD NAVIGATION SYSTEM =====\n";
+            cout << "1. Add Location\n";
+            cout << "2. Add Road\n";
+            cout << "3. Display Locations\n";
+            cout << "4. Display Roads\n";
+            cout << "5. BFS Traversal\n";
+            cout << "6. DFS Traversal\n";
+            cout << "7. Find Shortest Route (Dijkstra)\n";
+            cout << "8. Minimum Road Network (Prim's Algorithm)\n";
+            cout << "9. Minimum Road Network (Kruskal's Algorithm)\n";
+            cout << "10. Exit\n";
+
+            cout << "Enter your choice: ";
+            cin >> choice;
+
+            switch (choice) {
+                case 1:
+                    addLocation();
+                    break;
+
+                case 2:
+                    addRoad();
+                    break;
+
+                case 3:
+                    displayLocations();
+                    break;
+
+                case 4:
+                    displayRoads();
+                    break;
+
+                case 5:
+                    displayLocations();
+                    cout << "Enter starting location number: ";
+                    cin >> start;
+                    BFS(start - 1);
+                    break;
+
+                case 6:
+                    displayLocations();
+                    cout << "Enter starting location number: ";
+                    cin >> start;
+                    DFS(start - 1);
+                    break;
+
+                case 7:
+                    displayLocations();
+
+                    cout << "Enter source location number: ";
+                    cin >> start;
+
+                    cout << "Enter destination location number: ";
+                    cin >> destination;
+
+                    dijkstra(start - 1, destination - 1);
+                    break;
+
+                case 8:
+                    primMST();
+                    break;
+
+                case 9:
+                    kruskalMST();
+                    break;
+
+                case 10:
+                    cout << "Thank you for using Smart City System!\n";
+                    break;
+
+                default:
+                    cout << "Invalid choice! Try again.\n";
+            }
+
+        } while (choice != 10);
+    }
+};
+
+int main() {
+    SmartCity city;
+    city.menu();
+
+    return 0;
+}
