@@ -1,48 +1,310 @@
 #include <iostream>
+#include <string>
+#include <vector>
+#include <list>
+#include <limits>
 using namespace std;
 
-void menu()
-{
-    int choice;
+// Structure for Patient Record
+struct Patient {
+    int patientID;
+    string name;
+    int age;
+    string gender;
+    string disease;
+    string contact;
+};
 
-    cout << "\n\n===== RESTAURANT MENU =====";
-    cout << "\n1. Pizza";
-    cout << "\n2. Burger";
-    cout << "\n3. Pasta";
-    cout << "\n4. Exit";
+// Linked List Node
+struct Node {
+    Patient data;
+    Node* next;
 
-    cout << "\nEnter your choice: ";
-    cin >> choice;
+    Node(Patient p) {
+        data = p;
+        next = NULL;
+    }
+};
 
-    if (choice == 1)
-    {
-        cout << "You selected Pizza.";
-        menu();
+const int TABLE_SIZE = 10;
+
+// Linked List Head
+Node* head = NULL;
+
+// Hash Table using Chaining
+vector<list<Node*> > hashTable(TABLE_SIZE);
+
+// Hash Function
+int hashFunction(int id) {
+    return id % TABLE_SIZE;
+}
+
+// Search Patient using Hash Table
+Node* searchPatient(int id) {
+    int index = hashFunction(id);
+
+    for (Node* node : hashTable[index]) {
+        if (node->data.patientID == id) {
+            return node;
+        }
     }
-    else if (choice == 2)
-    {
-        cout << "You selected Burger.";
-        menu();
+
+    return NULL;
+}
+
+// Register New Patient
+void registerPatient() {
+    Patient p;
+
+    cout << "\nEnter Patient ID: ";
+    cin >> p.patientID;
+
+    if (p.patientID <= 0) {
+        cout << "Patient ID must be positive!\n";
+        return;
     }
-    else if (choice == 3)
-    {
-        cout << "You selected Pasta.";
-        menu();
+
+    if (searchPatient(p.patientID) != NULL) {
+        cout << "Patient ID already exists!\n";
+        return;
     }
-    else if (choice == 4)
-    {
-        cout << "\nThank you!";
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter Patient Name: ";
+    getline(cin, p.name);
+
+    cout << "Enter Age: ";
+    cin >> p.age;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter Gender: ";
+    getline(cin, p.gender);
+
+    cout << "Enter Disease: ";
+    getline(cin, p.disease);
+
+    cout << "Enter Contact Number: ";
+    getline(cin, p.contact);
+
+    // Create new Linked List Node
+    Node* newNode = new Node(p);
+
+    // Insert at beginning of Linked List
+    newNode->next = head;
+    head = newNode;
+
+    // Insert into Hash Table using Chaining
+    int index = hashFunction(p.patientID);
+    hashTable[index].push_back(newNode);
+
+    cout << "\nPatient Registered Successfully!\n";
+}
+
+// Update Patient Information
+void updatePatient() {
+    int id;
+
+    cout << "\nEnter Patient ID to Update: ";
+    cin >> id;
+
+    Node* node = searchPatient(id);
+
+    if (node == NULL) {
+        cout << "Patient Record Not Found!\n";
+        return;
     }
-    else
-    {
-        cout << "\nInvalid choice!";
-        menu();
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter New Patient Name: ";
+    getline(cin, node->data.name);
+
+    cout << "Enter New Age: ";
+    cin >> node->data.age;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter New Gender: ";
+    getline(cin, node->data.gender);
+
+    cout << "Enter New Disease: ";
+    getline(cin, node->data.disease);
+
+    cout << "Enter New Contact Number: ";
+    getline(cin, node->data.contact);
+
+    cout << "\nPatient Record Updated Successfully!\n";
+}
+
+// Discharge Patient (Delete Record)
+void dischargePatient() {
+    int id;
+
+    cout << "\nEnter Patient ID to Discharge: ";
+    cin >> id;
+
+    Node* target = searchPatient(id);
+
+    if (target == NULL) {
+        cout << "Patient Record Not Found!\n";
+        return;
+    }
+
+    // Remove patient from Hash Table
+    int index = hashFunction(id);
+
+    hashTable[index].remove(target);
+
+    // Delete patient from Linked List
+    if (head == target) {
+        head = head->next;
+    }
+    else {
+        Node* temp = head;
+
+        while (temp->next != target) {
+            temp = temp->next;
+        }
+
+        temp->next = target->next;
+    }
+
+    delete target;
+
+    cout << "Patient Discharged Successfully!\n";
+}
+
+// Search Patient Record
+void searchPatientRecord() {
+    int id;
+
+    cout << "\nEnter Patient ID to Search: ";
+    cin >> id;
+
+    Node* node = searchPatient(id);
+
+    if (node == NULL) {
+        cout << "Patient Record Not Found!\n";
+        return;
+    }
+
+    cout << "\n===== PATIENT DETAILS =====\n";
+    cout << "Patient ID: " << node->data.patientID << endl;
+    cout << "Name: " << node->data.name << endl;
+    cout << "Age: " << node->data.age << endl;
+    cout << "Gender: " << node->data.gender << endl;
+    cout << "Disease: " << node->data.disease << endl;
+    cout << "Contact: " << node->data.contact << endl;
+}
+
+// Display All Patient Records
+void displayPatients() {
+    if (head == NULL) {
+        cout << "\nNo Patient Records Available!\n";
+        return;
+    }
+
+    Node* temp = head;
+
+    cout << "\n===== ALL PATIENT RECORDS =====\n";
+
+    while (temp != NULL) {
+        cout << "\nPatient ID: " << temp->data.patientID << endl;
+        cout << "Name: " << temp->data.name << endl;
+        cout << "Age: " << temp->data.age << endl;
+        cout << "Gender: " << temp->data.gender << endl;
+        cout << "Disease: " << temp->data.disease << endl;
+        cout << "Contact: " << temp->data.contact << endl;
+
+        cout << "----------------------------\n";
+
+        temp = temp->next;
     }
 }
 
-int main()
-{
-    menu();
+// Display Hash Table
+void displayHashTable() {
+    cout << "\n===== HASH TABLE (CHAINING) =====\n";
+
+    for (int i = 0; i < TABLE_SIZE; i++) {
+        cout << "Index " << i << ": ";
+
+        if (hashTable[i].empty()) {
+            cout << "Empty";
+        }
+        else {
+            for (Node* node : hashTable[i]) {
+                cout << node->data.patientID << " -> ";
+            }
+            cout << "NULL";
+        }
+
+        cout << endl;
+    }
+}
+
+// Main Function
+int main() {
+    int choice;
+
+    do {
+        cout << "\n===== SMART HOSPITAL PATIENT RECORD MANAGEMENT SYSTEM =====\n";
+
+        cout << "1. Register New Patient\n";
+        cout << "2. Update Patient Information\n";
+        cout << "3. Discharge Patient\n";
+        cout << "4. Search Patient Record\n";
+        cout << "5. Display All Patient Records\n";
+        cout << "6. Display Hash Table\n";
+        cout << "0. Exit\n";
+
+        cout << "\nEnter Your Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+
+            case 1:
+                registerPatient();
+                break;
+
+            case 2:
+                updatePatient();
+                break;
+
+            case 3:
+                dischargePatient();
+                break;
+
+            case 4:
+                searchPatientRecord();
+                break;
+
+            case 5:
+                displayPatients();
+                break;
+
+            case 6:
+                displayHashTable();
+                break;
+
+            case 0:
+                cout << "Thank You for Using Hospital Management System!\n";
+                break;
+
+            default:
+                cout << "Invalid Choice! Please Try Again.\n";
+        }
+
+    } while (choice != 0);
+
+    // Free allocated memory
+    while (head != NULL) {
+        Node* temp = head;
+        head = head->next;
+        delete temp;
+    }
 
     return 0;
 }
