@@ -1,40 +1,323 @@
-#include <iostream> 
-using namespace std; 
+#include <iostream>
+#include <string>
+#include <iomanip>
+#include <limits>
+using namespace std;
 
-int main() 
-{ 
-    int book[5]; 
-    int temp; 
+struct Product {
+    int productID;
+    string productName;
+    string category;
+    float price;
+    int quantity;
+    string expiryDate;
+};
 
-    // Input Book IDs 
-    cout << "Enter IDs of 5 Library Books:\n"; 
+Product products[100];
+int countProducts = 0;
 
-    for (int i = 0; i < 5; i++) 
-    { 
-        cin >> book[i]; 
-    } 
+// Find Product by ID
+int findProduct(int id) {
+    for (int i = 0; i < countProducts; i++) {
+        if (products[i].productID == id)
+            return i;
+    }
+    return -1;
+}
 
-    // Bubble Sort 
-    for (int i = 0; i < 4; i++) 
-    { 
-        for (int j = 0; j < 4 - i; j++) 
-        { 
-            if (book[j] > book[j + 1]) 
-            { 
-                temp = book[j]; 
-                book[j] = book[j + 1]; 
-                book[j + 1] = temp; 
-            } 
-        } 
-    } 
+// Add Product
+void addProduct() {
+    if (countProducts >= 100) {
+        cout << "Inventory is full!\n";
+        return;
+    }
 
-    // Display sorted Book IDs 
-    cout << "\nBook IDs in Ascending Order:\n"; 
+    Product p;
 
-    for (int i = 0; i < 5; i++) 
-    { 
-        cout << book[i] << " "; 
-    } 
+    cout << "\nEnter Product ID: ";
+    cin >> p.productID;
 
-    return 0; 
+    if (findProduct(p.productID) != -1) {
+        cout << "Product ID already exists!\n";
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter Product Name: ";
+    getline(cin, p.productName);
+
+    cout << "Enter Category: ";
+    getline(cin, p.category);
+
+    cout << "Enter Price: ";
+    cin >> p.price;
+
+    cout << "Enter Quantity: ";
+    cin >> p.quantity;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter Expiry Date (YYYY-MM-DD): ";
+    getline(cin, p.expiryDate);
+
+    if (p.price < 0 || p.quantity < 0) {
+        cout << "Price and quantity cannot be negative!\n";
+        return;
+    }
+
+    products[countProducts] = p;
+    countProducts++;
+
+    cout << "Product added successfully!\n";
+}
+
+// Display All Products
+void displayProducts() {
+    if (countProducts == 0) {
+        cout << "No products available!\n";
+        return;
+    }
+
+    cout << "\n--------------- PRODUCT INVENTORY ---------------\n";
+
+    cout << left
+         << setw(10) << "ID"
+         << setw(20) << "Name"
+         << setw(15) << "Category"
+         << setw(12) << "Price"
+         << setw(12) << "Quantity"
+         << setw(15) << "Expiry Date" << endl;
+
+    cout << string(84, '-') << endl;
+
+    for (int i = 0; i < countProducts; i++) {
+        cout << left
+             << setw(10) << products[i].productID
+             << setw(20) << products[i].productName
+             << setw(15) << products[i].category
+             << setw(12) << products[i].price
+             << setw(12) << products[i].quantity
+             << setw(15) << products[i].expiryDate
+             << endl;
+    }
+}
+
+// Update Product
+void updateProduct() {
+    int id;
+
+    cout << "\nEnter Product ID to update: ";
+    cin >> id;
+
+    int index = findProduct(id);
+
+    if (index == -1) {
+        cout << "Product not found!\n";
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter New Product Name: ";
+    getline(cin, products[index].productName);
+
+    cout << "Enter New Category: ";
+    getline(cin, products[index].category);
+
+    cout << "Enter New Price: ";
+    cin >> products[index].price;
+
+    cout << "Enter New Quantity: ";
+    cin >> products[index].quantity;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter New Expiry Date (YYYY-MM-DD): ";
+    getline(cin, products[index].expiryDate);
+
+    cout << "Product updated successfully!\n";
+}
+
+// Delete Product
+void deleteProduct() {
+    int id;
+
+    cout << "\nEnter Product ID to delete: ";
+    cin >> id;
+
+    int index = findProduct(id);
+
+    if (index == -1) {
+        cout << "Product not found!\n";
+        return;
+    }
+
+    for (int i = index; i < countProducts - 1; i++) {
+        products[i] = products[i + 1];
+    }
+
+    countProducts--;
+
+    cout << "Product deleted successfully!\n";
+}
+
+// Search Product
+void searchProduct() {
+    int choice;
+
+    cout << "\n1. Search by Product ID";
+    cout << "\n2. Search by Product Name";
+    cout << "\nEnter choice: ";
+    cin >> choice;
+
+    bool found = false;
+
+    if (choice == 1) {
+        int id;
+
+        cout << "Enter Product ID: ";
+        cin >> id;
+
+        int index = findProduct(id);
+
+        if (index != -1) {
+            cout << "\nProduct Found!\n";
+            cout << "Name: " << products[index].productName << endl;
+            cout << "Category: " << products[index].category << endl;
+            cout << "Price: " << products[index].price << endl;
+            cout << "Quantity: " << products[index].quantity << endl;
+            cout << "Expiry Date: " << products[index].expiryDate << endl;
+            found = true;
+        }
+    }
+
+    else if (choice == 2) {
+        string name;
+
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        cout << "Enter Product Name: ";
+        getline(cin, name);
+
+        for (int i = 0; i < countProducts; i++) {
+            if (products[i].productName == name) {
+                cout << "\nProduct Found!\n";
+                cout << "Product ID: " << products[i].productID << endl;
+                cout << "Category: " << products[i].category << endl;
+                cout << "Price: " << products[i].price << endl;
+                cout << "Quantity: " << products[i].quantity << endl;
+                cout << "Expiry Date: " << products[i].expiryDate << endl;
+                found = true;
+            }
+        }
+    }
+
+    else {
+        cout << "Invalid choice!\n";
+        return;
+    }
+
+    if (!found)
+        cout << "Product not found!\n";
+}
+
+// Sort Products
+void sortProducts() {
+    int choice;
+
+    cout << "\n1. Sort by Price";
+    cout << "\n2. Sort by Quantity";
+    cout << "\n3. Sort by Expiry Date";
+    cout << "\nEnter choice: ";
+    cin >> choice;
+
+    for (int i = 0; i < countProducts - 1; i++) {
+        for (int j = 0; j < countProducts - i - 1; j++) {
+
+            bool swapNeeded = false;
+
+            if (choice == 1 &&
+                products[j].price > products[j + 1].price)
+                swapNeeded = true;
+
+            else if (choice == 2 &&
+                products[j].quantity > products[j + 1].quantity)
+                swapNeeded = true;
+
+            else if (choice == 3 &&
+                products[j].expiryDate > products[j + 1].expiryDate)
+                swapNeeded = true;
+
+            if (swapNeeded) {
+                Product temp = products[j];
+                products[j] = products[j + 1];
+                products[j + 1] = temp;
+            }
+        }
+    }
+
+    if (choice >= 1 && choice <= 3) {
+        cout << "Products sorted successfully!\n";
+        displayProducts();
+    }
+    else {
+        cout << "Invalid choice!\n";
+    }
+}
+
+// Main Function
+int main() {
+    int choice;
+
+    do {
+        cout << "\n====== SMART GROCERY INVENTORY MANAGEMENT SYSTEM ======\n";
+
+        cout << "1. Add Product\n";
+        cout << "2. Update Product\n";
+        cout << "3. Delete Product\n";
+        cout << "4. Search Product\n";
+        cout << "5. Sort Products\n";
+        cout << "6. Display All Products\n";
+        cout << "0. Exit\n";
+
+        cout << "\nEnter Your Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                addProduct();
+                break;
+
+            case 2:
+                updateProduct();
+                break;
+
+            case 3:
+                deleteProduct();
+                break;
+
+            case 4:
+                searchProduct();
+                break;
+
+            case 5:
+                sortProducts();
+                break;
+
+            case 6:
+                displayProducts();
+                break;
+
+            case 0:
+                cout << "Thank you for using Grocery Inventory System!\n";
+                break;
+
+            default:
+                cout << "Invalid choice! Please try again.\n";
+        }
+
+    } while (choice != 0);
+
+    return 0;
 }
