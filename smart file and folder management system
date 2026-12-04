@@ -1,0 +1,568 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <queue>
+#include <algorithm>
+using namespace std;
+
+// Directory Tree Node
+struct Directory {
+    string name;
+    vector<Directory*> children;
+
+    Directory(string n) {
+        name = n;
+    }
+};
+
+// File Record
+struct File {
+    string fileName;
+    string folderName;
+};
+
+// BST Node for File Records
+struct BSTNode {
+    File data;
+    BSTNode* left;
+    BSTNode* right;
+
+    BSTNode(File f) {
+        data = f;
+        left = right = NULL;
+    }
+};
+
+// Priority Task
+struct Task {
+    string fileName;
+    int priority;
+};
+
+// Binary Heap
+class MaxHeap {
+    vector<Task> heap;
+
+public:
+
+    void insertTask(Task t) {
+        heap.push_back(t);
+
+        int i = heap.size() - 1;
+
+        while (i > 0) {
+            int parent = (i - 1) / 2;
+
+            if (heap[parent].priority >= heap[i].priority)
+                break;
+
+            swap(heap[parent], heap[i]);
+            i = parent;
+        }
+
+        cout << "Priority task added successfully!\n";
+    }
+
+    void processTask() {
+        if (heap.empty()) {
+            cout << "No priority tasks available!\n";
+            return;
+        }
+
+        cout << "\nProcessing Task: "
+             << heap[0].fileName << endl;
+
+        heap[0] = heap.back();
+        heap.pop_back();
+
+        int i = 0;
+
+        while (i < (int)heap.size()) {
+            int left = 2 * i + 1;
+            int right = 2 * i + 2;
+            int largest = i;
+
+            if (left < (int)heap.size() &&
+                heap[left].priority > heap[largest].priority)
+                largest = left;
+
+            if (right < (int)heap.size() &&
+                heap[right].priority > heap[largest].priority)
+                largest = right;
+
+            if (largest == i)
+                break;
+
+            swap(heap[i], heap[largest]);
+            i = largest;
+        }
+
+        cout << "Task completed successfully!\n";
+    }
+
+    void displayTasks() {
+        if (heap.empty()) {
+            cout << "No pending tasks!\n";
+            return;
+        }
+
+        cout << "\n===== PRIORITY TASKS =====\n";
+
+        for (Task t : heap) {
+            cout << "File: " << t.fileName
+                 << " | Priority: " << t.priority << endl;
+        }
+    }
+};
+
+// Global Variables
+Directory* root = new Directory("Root");
+BSTNode* fileRoot = NULL;
+MaxHeap taskHeap;
+
+// Search Folder in Directory Tree
+Directory* searchFolder(Directory* node, string name) {
+    if (node == NULL)
+        return NULL;
+
+    if (node->name == name)
+        return node;
+
+    for (Directory* child : node->children) {
+        Directory* result = searchFolder(child, name);
+
+        if (result != NULL)
+            return result;
+    }
+
+    return NULL;
+}
+
+// Create Folder
+void createFolder() {
+    string parentName, folderName;
+
+    cout << "\nEnter Parent Folder Name: ";
+    cin >> parentName;
+
+    Directory* parent = searchFolder(root, parentName);
+
+    if (parent == NULL) {
+        cout << "Parent folder not found!\n";
+        return;
+    }
+
+    cout << "Enter New Folder Name: ";
+    cin >> folderName;
+
+    if (searchFolder(root, folderName) != NULL) {
+        cout << "Folder already exists!\n";
+        return;
+    }
+
+    Directory* newFolder = new Directory(folderName);
+
+    parent->children.push_back(newFolder);
+
+    cout << "Folder Created Successfully!\n";
+}
+
+// Insert File into BST
+BSTNode* insertFile(BSTNode* node, File f) {
+    if (node == NULL)
+        return new BSTNode(f);
+
+    if (f.fileName < node->data.fileName)
+        node->left = insertFile(node->left, f);
+
+    else
+        node->right = insertFile(node->right, f);
+
+    return node;
+}
+
+// Search File in BST
+BSTNode* searchFile(BSTNode* node, string name) {
+    if (node == NULL)
+        return NULL;
+
+    if (node->data.fileName == name)
+        return node;
+
+    if (name < node->data.fileName)
+        return searchFile(node->left, name);
+
+    return searchFile(node->right, name);
+}
+
+// Create File
+void createFile() {
+    File f;
+
+    cout << "\nEnter File Name: ";
+    cin >> f.fileName;
+
+    if (searchFile(fileRoot, f.fileName) != NULL) {
+        cout << "File already exists!\n";
+        return;
+    }
+
+    cout << "Enter Folder Name: ";
+    cin >> f.folderName;
+
+    if (searchFolder(root, f.folderName) == NULL) {
+        cout << "Folder not found!\n";
+        return;
+    }
+
+    fileRoot = insertFile(fileRoot, f);
+
+    cout << "File Created Successfully!\n";
+}
+
+// Find Minimum Node in BST
+BSTNode* findMinimum(BSTNode* node) {
+    while (node != NULL && node->left != NULL)
+        node = node->left;
+
+    return node;
+}
+
+// Delete File from BST
+BSTNode* deleteFile(BSTNode* node, string name) {
+    if (node == NULL)
+        return NULL;
+
+    if (name < node->data.fileName) {
+        node->left = deleteFile(node->left, name);
+    }
+    else if (name > node->data.fileName) {
+        node->right = deleteFile(node->right, name);
+    }
+    else {
+        if (node->left == NULL) {
+            BSTNode* temp = node->right;
+            delete node;
+            return temp;
+        }
+
+        else if (node->right == NULL) {
+            BSTNode* temp = node->left;
+            delete node;
+            return temp;
+        }
+
+        BSTNode* temp = findMinimum(node->right);
+
+        node->data = temp->data;
+
+        node->right = deleteFile(
+            node->right, temp->data.fileName
+        );
+    }
+
+    return node;
+}
+
+// Delete File
+void removeFile() {
+    string name;
+
+    cout << "\nEnter File Name to Delete: ";
+    cin >> name;
+
+    if (searchFile(fileRoot, name) == NULL) {
+        cout << "File Not Found!\n";
+        return;
+    }
+
+    fileRoot = deleteFile(fileRoot, name);
+
+    cout << "File Deleted Successfully!\n";
+}
+
+// Delete Empty Folder
+bool deleteFolderNode(Directory* parent, string name) {
+    for (int i = 0; i < (int)parent->children.size(); i++) {
+        if (parent->children[i]->name == name) {
+
+            Directory* target = parent->children[i];
+
+            if (!target->children.empty()) {
+                cout << "Folder is not empty! Delete its contents first.\n";
+                return false;
+            }
+
+            delete target;
+
+            parent->children.erase(
+                parent->children.begin() + i
+            );
+
+            return true;
+        }
+
+        if (deleteFolderNode(parent->children[i], name))
+            return true;
+    }
+
+    return false;
+}
+
+// Delete Folder
+void removeFolder() {
+    string name;
+
+    cout << "\nEnter Folder Name to Delete: ";
+    cin >> name;
+
+    if (name == "Root") {
+        cout << "Root folder cannot be deleted!\n";
+        return;
+    }
+
+    if (searchFolder(root, name) == NULL) {
+        cout << "Folder Not Found!\n";
+        return;
+    }
+
+    if (deleteFolderNode(root, name))
+        cout << "Folder Deleted Successfully!\n";
+}
+
+// Search and Display File
+void searchFileRecord() {
+    string name;
+
+    cout << "\nEnter File Name to Search: ";
+    cin >> name;
+
+    BSTNode* result = searchFile(fileRoot, name);
+
+    if (result == NULL) {
+        cout << "File Not Found!\n";
+    }
+    else {
+        cout << "\nFile Found Successfully!\n";
+        cout << "File Name: " << result->data.fileName << endl;
+        cout << "Folder Name: " << result->data.folderName << endl;
+    }
+}
+
+// Inorder Traversal
+void inorder(BSTNode* node) {
+    if (node == NULL)
+        return;
+
+    inorder(node->left);
+
+    cout << node->data.fileName
+         << " (Folder: " << node->data.folderName << ")\n";
+
+    inorder(node->right);
+}
+
+// Preorder Traversal of Directory Tree
+void preorder(Directory* node) {
+    if (node == NULL)
+        return;
+
+    cout << node->name << endl;
+
+    for (Directory* child : node->children)
+        preorder(child);
+}
+
+// Inorder Traversal of Directory Tree
+void inorderTree(Directory* node) {
+    if (node == NULL)
+        return;
+
+    if (!node->children.empty()) {
+        inorderTree(node->children[0]);
+    }
+
+    cout << node->name << endl;
+
+    for (int i = 1; i < (int)node->children.size(); i++) {
+        inorderTree(node->children[i]);
+    }
+}
+
+// Postorder Traversal
+void postorder(Directory* node) {
+    if (node == NULL)
+        return;
+
+    for (Directory* child : node->children)
+        postorder(child);
+
+    cout << node->name << endl;
+}
+
+// Level Order Traversal
+void levelOrder(Directory* node) {
+    if (node == NULL)
+        return;
+
+    queue<Directory*> q;
+    q.push(node);
+
+    while (!q.empty()) {
+        Directory* current = q.front();
+        q.pop();
+
+        cout << current->name << endl;
+
+        for (Directory* child : current->children)
+            q.push(child);
+    }
+}
+
+// Display Directory Structure
+void displayDirectory() {
+    cout << "\n===== DIRECTORY STRUCTURE =====\n";
+
+    cout << "\nPreorder Traversal:\n";
+    preorder(root);
+
+    cout << "\nInorder Traversal:\n";
+    inorderTree(root);
+
+    cout << "\nPostorder Traversal:\n";
+    postorder(root);
+
+    cout << "\nLevel Order Traversal:\n";
+    levelOrder(root);
+}
+
+// Display All Files using BST
+void displayFiles() {
+    if (fileRoot == NULL) {
+        cout << "No files available!\n";
+        return;
+    }
+
+    cout << "\n===== ALL FILE RECORDS (BST INORDER) =====\n";
+    inorder(fileRoot);
+}
+
+// Add Priority Task
+void addPriorityTask() {
+    Task t;
+
+    cout << "\nEnter File or Task Name: ";
+    cin >> t.fileName;
+
+    cout << "Enter Priority (1-10): ";
+    cin >> t.priority;
+
+    if (t.priority < 1 || t.priority > 10) {
+        cout << "Invalid priority!\n";
+        return;
+    }
+
+    taskHeap.insertTask(t);
+}
+
+// Free Directory Memory
+void freeDirectory(Directory* node) {
+    if (node == NULL)
+        return;
+
+    for (Directory* child : node->children)
+        freeDirectory(child);
+
+    delete node;
+}
+
+// Free BST Memory
+void freeBST(BSTNode* node) {
+    if (node == NULL)
+        return;
+
+    freeBST(node->left);
+    freeBST(node->right);
+
+    delete node;
+}
+
+// Main Function
+int main() {
+    int choice;
+
+    do {
+        cout << "\n===== SMART FILE AND FOLDER MANAGEMENT SYSTEM =====\n";
+
+        cout << "1. Create Folder\n";
+        cout << "2. Create File\n";
+        cout << "3. Delete File\n";
+        cout << "4. Delete Folder\n";
+        cout << "5. Search File\n";
+        cout << "6. Display All Files\n";
+        cout << "7. Display Directory Traversals\n";
+        cout << "8. Add Priority Task\n";
+        cout << "9. Process Priority Task\n";
+        cout << "10. Display Priority Tasks\n";
+        cout << "0. Exit\n";
+
+        cout << "\nEnter Your Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                createFolder();
+                break;
+
+            case 2:
+                createFile();
+                break;
+
+            case 3:
+                removeFile();
+                break;
+
+            case 4:
+                removeFolder();
+                break;
+
+            case 5:
+                searchFileRecord();
+                break;
+
+            case 6:
+                displayFiles();
+                break;
+
+            case 7:
+                displayDirectory();
+                break;
+
+            case 8:
+                addPriorityTask();
+                break;
+
+            case 9:
+                taskHeap.processTask();
+                break;
+
+            case 10:
+                taskHeap.displayTasks();
+                break;
+
+            case 0:
+                cout << "Thank You for Using File Management System!\n";
+                break;
+
+            default:
+                cout << "Invalid Choice! Please Try Again.\n";
+        }
+
+    } while (choice != 0);
+
+    // Free allocated memory
+    freeDirectory(root);
+    freeBST(fileRoot);
+
+    return 0;
+}
