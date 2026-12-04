@@ -1,29 +1,300 @@
 #include <iostream>
+#include <queue>
+#include <stack>
+#include <vector>
+#include <string>
+#include <limits>
 using namespace std;
 
-int main()
-{
-    int queue[5];
-    int front = 0;
-    int rear = 0;
+struct Order {
+    int orderID;
+    string customerName;
+    string foodItem;
+    int quantity;
+    bool isVIP;
+};
 
-    // Add orders
-    cout << "Enter 5 customer order numbers:\n";
+// Priority Queue comparison
+struct Compare {
+    bool operator()(Order a, Order b) {
+        return a.orderID > b.orderID;
+    }
+};
 
-    for (int i = 0; i < 5; i++)
-    {
-        cin >> queue[rear];
-        rear++;
+// Data Structures
+queue<Order> normalOrders;
+priority_queue<Order, vector<Order>, Compare> vipOrders;
+stack<Order> cancelledOrders;
+
+int nextOrderID = 1;
+
+// Recursive Menu Navigation
+string restaurantMenu() {
+    int choice;
+
+    cout << "\n===== RESTAURANT MENU =====\n";
+    cout << "1. Pizza\n";
+    cout << "2. Burger\n";
+    cout << "3. Sandwich\n";
+    cout << "4. Pasta\n";
+    cout << "5. Biryani\n";
+    cout << "6. View Menu Again\n";
+    cout << "Enter your choice: ";
+
+    cin >> choice;
+
+    switch (choice) {
+        case 1: return "Pizza";
+        case 2: return "Burger";
+        case 3: return "Sandwich";
+        case 4: return "Pasta";
+        case 5: return "Biryani";
+
+        case 6:
+            return restaurantMenu();  // Recursion
+
+        default:
+            cout << "Invalid choice! Try again.\n";
+            return restaurantMenu();  // Recursion
+    }
+}
+
+// Add New Order
+void addOrder() {
+    Order o;
+
+    o.orderID = nextOrderID++;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "\nEnter Customer Name: ";
+    getline(cin, o.customerName);
+
+    o.foodItem = restaurantMenu();
+
+    cout << "Enter Quantity: ";
+    cin >> o.quantity;
+
+    if (o.quantity <= 0) {
+        cout << "Invalid quantity! Order cancelled.\n";
+        return;
     }
 
-    // Process orders
-    cout << "\nProcessing Orders:\n";
+    int choice;
+    cout << "Is this a VIP Order?\n";
+    cout << "1. Yes\n";
+    cout << "2. No\n";
+    cout << "Enter choice: ";
+    cin >> choice;
 
-    while (front < rear)
-    {
-        cout << "Processing Order: " << queue[front] << endl;
-        front++;
+    if (choice == 1) {
+        o.isVIP = true;
+        vipOrders.push(o);
+        cout << "VIP Order placed successfully!\n";
     }
+    else if (choice == 2) {
+        o.isVIP = false;
+        normalOrders.push(o);
+        cout << "Normal Order placed successfully!\n";
+    }
+    else {
+        cout << "Invalid choice! Order not placed.\n";
+        return;
+    }
+
+    cout << "Order ID: " << o.orderID << endl;
+}
+
+// Process Order
+void processOrder() {
+    Order o;
+
+    if (!vipOrders.empty()) {
+        o = vipOrders.top();
+        vipOrders.pop();
+
+        cout << "\nProcessing VIP Order...\n";
+    }
+    else if (!normalOrders.empty()) {
+        o = normalOrders.front();
+        normalOrders.pop();
+
+        cout << "\nProcessing Normal Order...\n";
+    }
+    else {
+        cout << "\nNo pending orders!\n";
+        return;
+    }
+
+    cout << "Order ID: " << o.orderID << endl;
+    cout << "Customer Name: " << o.customerName << endl;
+    cout << "Food Item: " << o.foodItem << endl;
+    cout << "Quantity: " << o.quantity << endl;
+
+    cout << "Order processed successfully!\n";
+}
+
+// Cancel Order
+void cancelOrder() {
+    int id;
+    bool found = false;
+
+    cout << "\nEnter Order ID to Cancel: ";
+    cin >> id;
+
+    // Search normal queue
+    queue<Order> tempNormal;
+
+    while (!normalOrders.empty()) {
+        Order o = normalOrders.front();
+        normalOrders.pop();
+
+        if (o.orderID == id && !found) {
+            cancelledOrders.push(o);
+            found = true;
+        }
+        else {
+            tempNormal.push(o);
+        }
+    }
+
+    normalOrders = tempNormal;
+
+    // Search VIP priority queue
+    priority_queue<Order, vector<Order>, Compare> tempVIP;
+
+    while (!vipOrders.empty()) {
+        Order o = vipOrders.top();
+        vipOrders.pop();
+
+        if (o.orderID == id && !found) {
+            cancelledOrders.push(o);
+            found = true;
+        }
+        else {
+            tempVIP.push(o);
+        }
+    }
+
+    vipOrders = tempVIP;
+
+    if (found)
+        cout << "Order cancelled successfully!\n";
+    else
+        cout << "Order ID not found!\n";
+}
+
+// Display Pending Orders
+void displayOrders() {
+    cout << "\n===== VIP PENDING ORDERS =====\n";
+
+    if (vipOrders.empty()) {
+        cout << "No VIP orders.\n";
+    }
+    else {
+        priority_queue<Order, vector<Order>, Compare> temp = vipOrders;
+
+        while (!temp.empty()) {
+            Order o = temp.top();
+            temp.pop();
+
+            cout << "Order ID: " << o.orderID
+                 << " | Customer: " << o.customerName
+                 << " | Item: " << o.foodItem
+                 << " | Quantity: " << o.quantity << endl;
+        }
+    }
+
+    cout << "\n===== NORMAL PENDING ORDERS =====\n";
+
+    if (normalOrders.empty()) {
+        cout << "No normal orders.\n";
+    }
+    else {
+        queue<Order> temp = normalOrders;
+
+        while (!temp.empty()) {
+            Order o = temp.front();
+            temp.pop();
+
+            cout << "Order ID: " << o.orderID
+                 << " | Customer: " << o.customerName
+                 << " | Item: " << o.foodItem
+                 << " | Quantity: " << o.quantity << endl;
+        }
+    }
+}
+
+// Display Cancelled Order History
+void displayCancelledOrders() {
+    if (cancelledOrders.empty()) {
+        cout << "\nNo cancelled orders available!\n";
+        return;
+    }
+
+    cout << "\n===== CANCELLED ORDER HISTORY =====\n";
+
+    stack<Order> temp = cancelledOrders;
+
+    while (!temp.empty()) {
+        Order o = temp.top();
+        temp.pop();
+
+        cout << "Order ID: " << o.orderID << endl;
+        cout << "Customer: " << o.customerName << endl;
+        cout << "Food Item: " << o.foodItem << endl;
+        cout << "Quantity: " << o.quantity << endl;
+        cout << "-------------------------\n";
+    }
+}
+
+// Main Function
+int main() {
+    int choice;
+
+    do {
+        cout << "\n===== SMART RESTAURANT ORDER MANAGEMENT SYSTEM =====\n";
+
+        cout << "1. Add New Order\n";
+        cout << "2. Process Order\n";
+        cout << "3. Cancel Order\n";
+        cout << "4. Display Pending Orders\n";
+        cout << "5. Display Cancelled Order History\n";
+        cout << "0. Exit\n";
+
+        cout << "\nEnter Your Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                addOrder();
+                break;
+
+            case 2:
+                processOrder();
+                break;
+
+            case 3:
+                cancelOrder();
+                break;
+
+            case 4:
+                displayOrders();
+                break;
+
+            case 5:
+                displayCancelledOrders();
+                break;
+
+            case 0:
+                cout << "Thank you for using Restaurant Management System!\n";
+                break;
+
+            default:
+                cout << "Invalid choice! Please try again.\n";
+        }
+
+    } while (choice != 0);
 
     return 0;
 }
