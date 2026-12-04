@@ -1,0 +1,511 @@
+#include <iostream>
+#include <string>
+#include <queue>
+#include <vector>
+#include <algorithm>
+#include <limits>
+using namespace std;
+
+// Product Structure
+struct Product {
+    int productID;
+    string productName;
+    string category;
+    int quantity;
+    float price;
+};
+
+// BST Node
+struct Node {
+    Product data;
+    Node* left;
+    Node* right;
+
+    Node(Product p) {
+        data = p;
+        left = NULL;
+        right = NULL;
+    }
+};
+
+// Root of Binary Search Tree
+Node* root = NULL;
+
+// Restocking Task Structure
+struct RestockTask {
+    int productID;
+    string productName;
+    int priority;
+};
+
+// Max Heap Class
+class MaxHeap {
+    vector<RestockTask> heap;
+
+public:
+
+    void addTask(RestockTask t) {
+        heap.push_back(t);
+
+        int i = heap.size() - 1;
+
+        while (i > 0) {
+            int parent = (i - 1) / 2;
+
+            if (heap[parent].priority >= heap[i].priority)
+                break;
+
+            swap(heap[parent], heap[i]);
+            i = parent;
+        }
+
+        cout << "Restocking Request Added Successfully!\n";
+    }
+
+    void processTask() {
+        if (heap.empty()) {
+            cout << "No Restocking Requests Available!\n";
+            return;
+        }
+
+        cout << "\nProcessing Urgent Restocking Request:\n";
+        cout << "Product ID: " << heap[0].productID << endl;
+        cout << "Product Name: " << heap[0].productName << endl;
+        cout << "Priority: " << heap[0].priority << endl;
+
+        heap[0] = heap.back();
+        heap.pop_back();
+
+        int i = 0;
+
+        while (i < (int)heap.size()) {
+            int left = 2 * i + 1;
+            int right = 2 * i + 2;
+            int largest = i;
+
+            if (left < (int)heap.size() &&
+                heap[left].priority > heap[largest].priority)
+                largest = left;
+
+            if (right < (int)heap.size() &&
+                heap[right].priority > heap[largest].priority)
+                largest = right;
+
+            if (largest == i)
+                break;
+
+            swap(heap[i], heap[largest]);
+            i = largest;
+        }
+
+        cout << "Restocking Task Completed!\n";
+    }
+
+    void displayTasks() {
+        if (heap.empty()) {
+            cout << "No Pending Restocking Requests!\n";
+            return;
+        }
+
+        cout << "\n===== RESTOCKING REQUESTS =====\n";
+
+        for (RestockTask t : heap) {
+            cout << "Product ID: " << t.productID
+                 << " | Product: " << t.productName
+                 << " | Priority: " << t.priority << endl;
+        }
+    }
+};
+
+// Global Heap
+MaxHeap restockHeap;
+
+// Search Product in BST
+Node* searchProduct(Node* node, int id) {
+    if (node == NULL)
+        return NULL;
+
+    if (node->data.productID == id)
+        return node;
+
+    if (id < node->data.productID)
+        return searchProduct(node->left, id);
+
+    return searchProduct(node->right, id);
+}
+
+// Insert Product into BST
+Node* insertProduct(Node* node, Product p) {
+    if (node == NULL)
+        return new Node(p);
+
+    if (p.productID < node->data.productID)
+        node->left = insertProduct(node->left, p);
+
+    else if (p.productID > node->data.productID)
+        node->right = insertProduct(node->right, p);
+
+    return node;
+}
+
+// Add New Product
+void addProduct() {
+    Product p;
+
+    cout << "\nEnter Product ID: ";
+    cin >> p.productID;
+
+    if (p.productID <= 0) {
+        cout << "Product ID must be positive!\n";
+        return;
+    }
+
+    if (searchProduct(root, p.productID) != NULL) {
+        cout << "Product ID Already Exists!\n";
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter Product Name: ";
+    getline(cin, p.productName);
+
+    cout << "Enter Product Category: ";
+    getline(cin, p.category);
+
+    cout << "Enter Product Quantity: ";
+    cin >> p.quantity;
+
+    cout << "Enter Product Price: ";
+    cin >> p.price;
+
+    if (p.quantity < 0 || p.price < 0) {
+        cout << "Invalid quantity or price!\n";
+        return;
+    }
+
+    root = insertProduct(root, p);
+
+    cout << "\nProduct Added Successfully!\n";
+}
+
+// Update Product
+void updateProduct() {
+    int id;
+
+    cout << "\nEnter Product ID to Update: ";
+    cin >> id;
+
+    Node* node = searchProduct(root, id);
+
+    if (node == NULL) {
+        cout << "Product Not Found!\n";
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter New Product Name: ";
+    getline(cin, node->data.productName);
+
+    cout << "Enter New Category: ";
+    getline(cin, node->data.category);
+
+    cout << "Enter New Quantity: ";
+    cin >> node->data.quantity;
+
+    cout << "Enter New Price: ";
+    cin >> node->data.price;
+
+    if (node->data.quantity < 0 || node->data.price < 0) {
+        cout << "Invalid quantity or price!\n";
+        return;
+    }
+
+    cout << "Product Updated Successfully!\n";
+}
+
+// Find Minimum Node
+Node* findMinimum(Node* node) {
+    while (node != NULL && node->left != NULL)
+        node = node->left;
+
+    return node;
+}
+
+// Delete Product from BST
+Node* deleteProduct(Node* node, int id) {
+    if (node == NULL)
+        return NULL;
+
+    if (id < node->data.productID) {
+        node->left = deleteProduct(node->left, id);
+    }
+    else if (id > node->data.productID) {
+        node->right = deleteProduct(node->right, id);
+    }
+    else {
+        if (node->left == NULL) {
+            Node* temp = node->right;
+            delete node;
+            return temp;
+        }
+
+        if (node->right == NULL) {
+            Node* temp = node->left;
+            delete node;
+            return temp;
+        }
+
+        Node* temp = findMinimum(node->right);
+
+        node->data = temp->data;
+
+        node->right = deleteProduct(
+            node->right, temp->data.productID
+        );
+    }
+
+    return node;
+}
+
+// Remove Product
+void removeProduct() {
+    int id;
+
+    cout << "\nEnter Product ID to Remove: ";
+    cin >> id;
+
+    if (searchProduct(root, id) == NULL) {
+        cout << "Product Not Found!\n";
+        return;
+    }
+
+    root = deleteProduct(root, id);
+
+    cout << "Product Removed Successfully!\n";
+}
+
+// Search Product
+void searchProductRecord() {
+    int id;
+
+    cout << "\nEnter Product ID to Search: ";
+    cin >> id;
+
+    Node* node = searchProduct(root, id);
+
+    if (node == NULL) {
+        cout << "Product Not Found!\n";
+        return;
+    }
+
+    cout << "\n===== PRODUCT DETAILS =====\n";
+    cout << "Product ID: " << node->data.productID << endl;
+    cout << "Product Name: " << node->data.productName << endl;
+    cout << "Category: " << node->data.category << endl;
+    cout << "Quantity: " << node->data.quantity << endl;
+    cout << "Price: " << node->data.price << endl;
+}
+
+// Preorder Traversal
+void preorder(Node* node) {
+    if (node == NULL)
+        return;
+
+    cout << node->data.productID << " - "
+         << node->data.productName << endl;
+
+    preorder(node->left);
+    preorder(node->right);
+}
+
+// Inorder Traversal
+void inorder(Node* node) {
+    if (node == NULL)
+        return;
+
+    inorder(node->left);
+
+    cout << node->data.productID << " - "
+         << node->data.productName << endl;
+
+    inorder(node->right);
+}
+
+// Postorder Traversal
+void postorder(Node* node) {
+    if (node == NULL)
+        return;
+
+    postorder(node->left);
+    postorder(node->right);
+
+    cout << node->data.productID << " - "
+         << node->data.productName << endl;
+}
+
+// Level Order Traversal
+void levelOrder(Node* node) {
+    if (node == NULL)
+        return;
+
+    queue<Node*> q;
+    q.push(node);
+
+    while (!q.empty()) {
+        Node* current = q.front();
+        q.pop();
+
+        cout << current->data.productID << " - "
+             << current->data.productName << endl;
+
+        if (current->left != NULL)
+            q.push(current->left);
+
+        if (current->right != NULL)
+            q.push(current->right);
+    }
+}
+
+// Display All Traversals
+void displayTraversals() {
+    if (root == NULL) {
+        cout << "No Product Records Available!\n";
+        return;
+    }
+
+    cout << "\n===== PREORDER TRAVERSAL =====\n";
+    preorder(root);
+
+    cout << "\n===== INORDER TRAVERSAL =====\n";
+    inorder(root);
+
+    cout << "\n===== POSTORDER TRAVERSAL =====\n";
+    postorder(root);
+
+    cout << "\n===== LEVEL ORDER TRAVERSAL =====\n";
+    levelOrder(root);
+}
+
+// Display All Products
+void displayProducts() {
+    if (root == NULL) {
+        cout << "No Products Available!\n";
+        return;
+    }
+
+    cout << "\n===== ALL INVENTORY RECORDS =====\n";
+    inorder(root);
+}
+
+// Add Restocking Request
+void addRestockRequest() {
+    RestockTask t;
+
+    cout << "\nEnter Product ID: ";
+    cin >> t.productID;
+
+    Node* node = searchProduct(root, t.productID);
+
+    if (node == NULL) {
+        cout << "Product Not Found!\n";
+        return;
+    }
+
+    t.productName = node->data.productName;
+
+    cout << "Enter Restocking Priority (1-10): ";
+    cin >> t.priority;
+
+    if (t.priority < 1 || t.priority > 10) {
+        cout << "Invalid Priority!\n";
+        return;
+    }
+
+    restockHeap.addTask(t);
+}
+
+// Free BST Memory
+void freeMemory(Node* node) {
+    if (node == NULL)
+        return;
+
+    freeMemory(node->left);
+    freeMemory(node->right);
+
+    delete node;
+}
+
+// Main Function
+int main() {
+    int choice;
+
+    do {
+        cout << "\n===== SMART WAREHOUSE INVENTORY SYSTEM =====\n";
+
+        cout << "1. Add New Product\n";
+        cout << "2. Update Product Details\n";
+        cout << "3. Remove Product\n";
+        cout << "4. Search Product\n";
+        cout << "5. Display All Products\n";
+        cout << "6. Display Tree Traversals\n";
+        cout << "7. Add Urgent Restocking Request\n";
+        cout << "8. Process Restocking Request\n";
+        cout << "9. Display Restocking Requests\n";
+        cout << "0. Exit\n";
+
+        cout << "\nEnter Your Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                addProduct();
+                break;
+
+            case 2:
+                updateProduct();
+                break;
+
+            case 3:
+                removeProduct();
+                break;
+
+            case 4:
+                searchProductRecord();
+                break;
+
+            case 5:
+                displayProducts();
+                break;
+
+            case 6:
+                displayTraversals();
+                break;
+
+            case 7:
+                addRestockRequest();
+                break;
+
+            case 8:
+                restockHeap.processTask();
+                break;
+
+            case 9:
+                restockHeap.displayTasks();
+                break;
+
+            case 0:
+                cout << "Thank You for Using Warehouse Inventory System!\n";
+                break;
+
+            default:
+                cout << "Invalid Choice! Please Try Again.\n";
+        }
+
+    } while (choice != 0);
+
+    freeMemory(root);
+
+    return 0;
+}
