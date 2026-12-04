@@ -1,0 +1,448 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <string>
+#include <algorithm>
+#include <climits>
+using namespace std;
+
+struct Road {
+    int source, destination, distance;
+};
+
+class CourierSystem {
+    int V;
+    vector<string> locations;
+    vector<vector<pair<int, int>>> adj;
+    vector<Road> roads;
+
+    // Find parent for Kruskal's Algorithm
+    int findParent(vector<int>& parent, int x) {
+        if (parent[x] == x)
+            return x;
+
+        return parent[x] = findParent(parent, parent[x]);
+    }
+
+public:
+    CourierSystem() {
+        V = 0;
+    }
+
+    // Add Delivery Location
+    void addLocation() {
+        string name;
+
+        cout << "Enter delivery location: ";
+        getline(cin >> ws, name);
+
+        for (string location : locations) {
+            if (location == name) {
+                cout << "Location already exists!\n";
+                return;
+            }
+        }
+
+        locations.push_back(name);
+        adj.push_back({});
+        V++;
+
+        cout << "Location added successfully!\n";
+    }
+
+    // Display Locations
+    void displayLocations() {
+        if (V == 0) {
+            cout << "No locations available!\n";
+            return;
+        }
+
+        cout << "\nDelivery Locations:\n";
+
+        for (int i = 0; i < V; i++)
+            cout << i + 1 << ". " << locations[i] << endl;
+    }
+
+    // Add Road
+    void addRoad() {
+        if (V < 2) {
+            cout << "Add at least two locations first!\n";
+            return;
+        }
+
+        int u, v, distance;
+
+        displayLocations();
+
+        cout << "Enter starting location number: ";
+        cin >> u;
+
+        cout << "Enter destination location number: ";
+        cin >> v;
+
+        cout << "Enter road distance: ";
+        cin >> distance;
+
+        if (u < 1 || u > V || v < 1 || v > V ||
+            u == v || distance <= 0) {
+            cout << "Invalid road details!\n";
+            return;
+        }
+
+        u--;
+        v--;
+
+        adj[u].push_back({v, distance});
+        adj[v].push_back({u, distance});
+
+        roads.push_back({u, v, distance});
+
+        cout << "Road added successfully!\n";
+    }
+
+    // Display Roads
+    void displayRoads() {
+        if (roads.empty()) {
+            cout << "No roads available!\n";
+            return;
+        }
+
+        cout << "\nRoad Details:\n";
+
+        for (auto road : roads) {
+            cout << locations[road.source] << " - "
+                 << locations[road.destination]
+                 << " | Distance: " << road.distance << endl;
+        }
+    }
+
+    // Breadth First Search
+    void BFS(int start) {
+        if (start < 0 || start >= V) {
+            cout << "Invalid location!\n";
+            return;
+        }
+
+        vector<bool> visited(V, false);
+        queue<int> q;
+
+        visited[start] = true;
+        q.push(start);
+
+        cout << "\nReachable Delivery Locations: ";
+
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+
+            cout << locations[u] << " ";
+
+            for (auto road : adj[u]) {
+                int v = road.first;
+
+                if (!visited[v]) {
+                    visited[v] = true;
+                    q.push(v);
+                }
+            }
+        }
+
+        cout << endl;
+    }
+
+    // Depth First Search
+    void DFSUtil(int u, vector<bool>& visited) {
+        visited[u] = true;
+        cout << locations[u] << " ";
+
+        for (auto road : adj[u]) {
+            int v = road.first;
+
+            if (!visited[v])
+                DFSUtil(v, visited);
+        }
+    }
+
+    void DFS(int start) {
+        if (start < 0 || start >= V) {
+            cout << "Invalid location!\n";
+            return;
+        }
+
+        vector<bool> visited(V, false);
+
+        cout << "\nDFS Traversal: ";
+        DFSUtil(start, visited);
+
+        cout << endl;
+    }
+
+    // Dijkstra's Shortest Delivery Route
+    void dijkstra(int source, int destination) {
+        if (source < 0 || source >= V ||
+            destination < 0 || destination >= V) {
+            cout << "Invalid location!\n";
+            return;
+        }
+
+        vector<int> dist(V, INT_MAX);
+        vector<int> parent(V, -1);
+
+        priority_queue<
+            pair<int, int>,
+            vector<pair<int, int>>,
+            greater<pair<int, int>>
+        > pq;
+
+        dist[source] = 0;
+        pq.push({0, source});
+
+        while (!pq.empty()) {
+            int d = pq.top().first;
+            int u = pq.top().second;
+            pq.pop();
+
+            if (d > dist[u])
+                continue;
+
+            for (auto road : adj[u]) {
+                int v = road.first;
+                int weight = road.second;
+
+                if (dist[u] != INT_MAX &&
+                    dist[u] + weight < dist[v]) {
+
+                    dist[v] = dist[u] + weight;
+                    parent[v] = u;
+
+                    pq.push({dist[v], v});
+                }
+            }
+        }
+
+        if (dist[destination] == INT_MAX) {
+            cout << "No delivery route available!\n";
+            return;
+        }
+
+        vector<int> path;
+
+        for (int v = destination; v != -1; v = parent[v])
+            path.push_back(v);
+
+        reverse(path.begin(), path.end());
+
+        cout << "\nShortest Delivery Route: ";
+
+        for (int i = 0; i < path.size(); i++) {
+            cout << locations[path[i]];
+
+            if (i != path.size() - 1)
+                cout << " -> ";
+        }
+
+        cout << "\nTotal Distance: "
+             << dist[destination] << endl;
+    }
+
+    // Prim's Minimum Spanning Tree
+    void primMST() {
+        if (V == 0) {
+            cout << "No locations available!\n";
+            return;
+        }
+
+        vector<int> key(V, INT_MAX);
+        vector<bool> visited(V, false);
+
+        priority_queue<
+            pair<int, int>,
+            vector<pair<int, int>>,
+            greater<pair<int, int>>
+        > pq;
+
+        key[0] = 0;
+        pq.push({0, 0});
+
+        int totalDistance = 0;
+        int count = 0;
+
+        cout << "\nPrim's Minimum Cost Delivery Network:\n";
+
+        while (!pq.empty()) {
+            int u = pq.top().second;
+            pq.pop();
+
+            if (visited[u])
+                continue;
+
+            visited[u] = true;
+            count++;
+
+            totalDistance += key[u];
+
+            if (key[u] != 0)
+                cout << "Connected to " << locations[u]
+                     << " | Distance: " << key[u] << endl;
+
+            for (auto road : adj[u]) {
+                int v = road.first;
+                int weight = road.second;
+
+                if (!visited[v] && weight < key[v]) {
+                    key[v] = weight;
+                    pq.push({key[v], v});
+                }
+            }
+        }
+
+        if (count != V) {
+            cout << "Network is disconnected!\n";
+            return;
+        }
+
+        cout << "Total Minimum Distance: "
+             << totalDistance << endl;
+    }
+
+    // Kruskal's Minimum Spanning Tree
+    void kruskalMST() {
+        if (V == 0) {
+            cout << "No locations available!\n";
+            return;
+        }
+
+        vector<Road> sortedRoads = roads;
+
+        sort(sortedRoads.begin(), sortedRoads.end(),
+             [](Road a, Road b) {
+                 return a.distance < b.distance;
+             });
+
+        vector<int> parent(V);
+
+        for (int i = 0; i < V; i++)
+            parent[i] = i;
+
+        int totalDistance = 0;
+        int count = 0;
+
+        cout << "\nKruskal's Minimum Cost Delivery Network:\n";
+
+        for (auto road : sortedRoads) {
+            int u = findParent(parent, road.source);
+            int v = findParent(parent, road.destination);
+
+            if (u != v) {
+                parent[u] = v;
+
+                cout << locations[road.source] << " - "
+                     << locations[road.destination]
+                     << " | Distance: " << road.distance << endl;
+
+                totalDistance += road.distance;
+                count++;
+            }
+
+            if (count == V - 1)
+                break;
+        }
+
+        if (count != V - 1) {
+            cout << "Network is disconnected!\n";
+            return;
+        }
+
+        cout << "Total Minimum Distance: "
+             << totalDistance << endl;
+    }
+
+    // Main Menu
+    void menu() {
+        int choice, start, destination;
+
+        do {
+            cout << "\n===== COURIER DELIVERY ROUTE OPTIMIZATION =====\n";
+            cout << "1. Add Delivery Location\n";
+            cout << "2. Add Road\n";
+            cout << "3. Display Locations\n";
+            cout << "4. Display Roads\n";
+            cout << "5. Find Reachable Locations (BFS)\n";
+            cout << "6. Explore Locations (DFS)\n";
+            cout << "7. Find Shortest Delivery Route (Dijkstra)\n";
+            cout << "8. Minimum Cost Network (Prim's Algorithm)\n";
+            cout << "9. Minimum Cost Network (Kruskal's Algorithm)\n";
+            cout << "10. Exit\n";
+
+            cout << "Enter your choice: ";
+            cin >> choice;
+
+            switch (choice) {
+                case 1:
+                    addLocation();
+                    break;
+
+                case 2:
+                    addRoad();
+                    break;
+
+                case 3:
+                    displayLocations();
+                    break;
+
+                case 4:
+                    displayRoads();
+                    break;
+
+                case 5:
+                    displayLocations();
+                    cout << "Enter starting location number: ";
+                    cin >> start;
+                    BFS(start - 1);
+                    break;
+
+                case 6:
+                    displayLocations();
+                    cout << "Enter starting location number: ";
+                    cin >> start;
+                    DFS(start - 1);
+                    break;
+
+                case 7:
+                    displayLocations();
+
+                    cout << "Enter source location number: ";
+                    cin >> start;
+
+                    cout << "Enter destination location number: ";
+                    cin >> destination;
+
+                    dijkstra(start - 1, destination - 1);
+                    break;
+
+                case 8:
+                    primMST();
+                    break;
+
+                case 9:
+                    kruskalMST();
+                    break;
+
+                case 10:
+                    cout << "Thank you for using Courier Delivery System!\n";
+                    break;
+
+                default:
+                    cout << "Invalid choice! Try again.\n";
+            }
+
+        } while (choice != 10);
+    }
+};
+
+int main() {
+    CourierSystem courier;
+    courier.menu();
+
+    return 0;
+}
