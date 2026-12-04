@@ -1,0 +1,399 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <limits>
+using namespace std;
+
+// Structure for Student Information
+struct Student {
+    int rollNumber;
+    string name;
+    string program;
+    vector<string> courses;
+};
+
+// Linked List Node
+struct Node {
+    Student data;
+    Node* next;
+
+    Node(Student s) {
+        data = s;
+        next = NULL;
+    }
+};
+
+const int TABLE_SIZE = 10;
+
+// Linked List Head
+Node* head = NULL;
+
+// Hash Table using Chaining
+vector<vector<Node*> > hashTable(TABLE_SIZE);
+
+// Hash Function
+int hashFunction(int roll) {
+    return roll % TABLE_SIZE;
+}
+
+// Search Student using Hash Table
+Node* searchStudent(int roll) {
+    int index = hashFunction(roll);
+
+    for (Node* node : hashTable[index]) {
+        if (node->data.rollNumber == roll) {
+            return node;
+        }
+    }
+
+    return NULL;
+}
+
+// Register New Student
+void registerStudent() {
+    Student s;
+
+    cout << "\nEnter Roll Number: ";
+    cin >> s.rollNumber;
+
+    if (s.rollNumber <= 0) {
+        cout << "Roll Number must be positive!\n";
+        return;
+    }
+
+    if (searchStudent(s.rollNumber) != NULL) {
+        cout << "Roll Number already exists!\n";
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter Student Name: ";
+    getline(cin, s.name);
+
+    cout << "Enter Program: ";
+    getline(cin, s.program);
+
+    // Create Linked List Node
+    Node* newNode = new Node(s);
+
+    // Insert at beginning of Linked List
+    newNode->next = head;
+    head = newNode;
+
+    // Insert into Hash Table using Chaining
+    int index = hashFunction(s.rollNumber);
+    hashTable[index].push_back(newNode);
+
+    cout << "\nStudent Registered Successfully!\n";
+}
+
+// Update Student Information
+void updateStudent() {
+    int roll;
+
+    cout << "\nEnter Roll Number to Update: ";
+    cin >> roll;
+
+    Node* node = searchStudent(roll);
+
+    if (node == NULL) {
+        cout << "Student Not Found!\n";
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter New Student Name: ";
+    getline(cin, node->data.name);
+
+    cout << "Enter New Program: ";
+    getline(cin, node->data.program);
+
+    cout << "\nStudent Information Updated Successfully!\n";
+}
+
+// Enroll Student in Course
+void enrollCourse() {
+    int roll;
+
+    cout << "\nEnter Student Roll Number: ";
+    cin >> roll;
+
+    Node* node = searchStudent(roll);
+
+    if (node == NULL) {
+        cout << "Student Not Found!\n";
+        return;
+    }
+
+    string course;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter Course Name: ";
+    getline(cin, course);
+
+    for (string c : node->data.courses) {
+        if (c == course) {
+            cout << "Student is already enrolled in this course!\n";
+            return;
+        }
+    }
+
+    node->data.courses.push_back(course);
+
+    cout << "Course Enrolled Successfully!\n";
+}
+
+// Withdraw Student from Course
+void withdrawCourse() {
+    int roll;
+
+    cout << "\nEnter Student Roll Number: ";
+    cin >> roll;
+
+    Node* node = searchStudent(roll);
+
+    if (node == NULL) {
+        cout << "Student Not Found!\n";
+        return;
+    }
+
+    string course;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter Course Name to Withdraw: ";
+    getline(cin, course);
+
+    for (int i = 0; i < (int)node->data.courses.size(); i++) {
+        if (node->data.courses[i] == course) {
+
+            node->data.courses.erase(
+                node->data.courses.begin() + i
+            );
+
+            cout << "Course Withdrawn Successfully!\n";
+            return;
+        }
+    }
+
+    cout << "Course Not Found!\n";
+}
+
+// Remove Student Record
+void removeStudent() {
+    int roll;
+
+    cout << "\nEnter Roll Number to Remove: ";
+    cin >> roll;
+
+    Node* target = searchStudent(roll);
+
+    if (target == NULL) {
+        cout << "Student Not Found!\n";
+        return;
+    }
+
+    // Remove from Hash Table
+    int index = hashFunction(roll);
+
+    for (int i = 0; i < (int)hashTable[index].size(); i++) {
+        if (hashTable[index][i] == target) {
+            hashTable[index].erase(hashTable[index].begin() + i);
+            break;
+        }
+    }
+
+    // Remove from Linked List
+    if (head == target) {
+        head = head->next;
+    }
+    else {
+        Node* temp = head;
+
+        while (temp->next != target) {
+            temp = temp->next;
+        }
+
+        temp->next = target->next;
+    }
+
+    delete target;
+
+    cout << "Student Record Removed Successfully!\n";
+}
+
+// Search Student Record
+void searchStudentRecord() {
+    int roll;
+
+    cout << "\nEnter Roll Number to Search: ";
+    cin >> roll;
+
+    Node* node = searchStudent(roll);
+
+    if (node == NULL) {
+        cout << "Student Not Found!\n";
+        return;
+    }
+
+    cout << "\n===== STUDENT DETAILS =====\n";
+
+    cout << "Roll Number: "
+         << node->data.rollNumber << endl;
+
+    cout << "Name: "
+         << node->data.name << endl;
+
+    cout << "Program: "
+         << node->data.program << endl;
+
+    cout << "Enrolled Courses:\n";
+
+    if (node->data.courses.empty()) {
+        cout << "No courses enrolled.\n";
+    }
+    else {
+        for (string course : node->data.courses) {
+            cout << "- " << course << endl;
+        }
+    }
+}
+
+// Display All Students
+void displayStudents() {
+    if (head == NULL) {
+        cout << "\nNo Student Records Available!\n";
+        return;
+    }
+
+    Node* temp = head;
+
+    cout << "\n===== ALL STUDENT RECORDS =====\n";
+
+    while (temp != NULL) {
+
+        cout << "\nRoll Number: "
+             << temp->data.rollNumber << endl;
+
+        cout << "Name: "
+             << temp->data.name << endl;
+
+        cout << "Program: "
+             << temp->data.program << endl;
+
+        cout << "Courses:\n";
+
+        if (temp->data.courses.empty()) {
+            cout << "No courses enrolled.\n";
+        }
+        else {
+            for (string course : temp->data.courses) {
+                cout << "- " << course << endl;
+            }
+        }
+
+        cout << "----------------------------\n";
+
+        temp = temp->next;
+    }
+}
+
+// Display Hash Table
+void displayHashTable() {
+    cout << "\n===== HASH TABLE (CHAINING) =====\n";
+
+    for (int i = 0; i < TABLE_SIZE; i++) {
+
+        cout << "Index " << i << ": ";
+
+        if (hashTable[i].empty()) {
+            cout << "Empty";
+        }
+        else {
+            for (Node* node : hashTable[i]) {
+                cout << node->data.rollNumber << " -> ";
+            }
+
+            cout << "NULL";
+        }
+
+        cout << endl;
+    }
+}
+
+// Main Function
+int main() {
+    int choice;
+
+    do {
+        cout << "\n===== UNIVERSITY STUDENT REGISTRATION & COURSE ENROLLMENT SYSTEM =====\n";
+
+        cout << "1. Register New Student\n";
+        cout << "2. Update Student Information\n";
+        cout << "3. Enroll Student in Course\n";
+        cout << "4. Withdraw Student from Course\n";
+        cout << "5. Remove Student Record\n";
+        cout << "6. Search Student\n";
+        cout << "7. Display All Students\n";
+        cout << "8. Display Hash Table\n";
+        cout << "0. Exit\n";
+
+        cout << "\nEnter Your Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+
+            case 1:
+                registerStudent();
+                break;
+
+            case 2:
+                updateStudent();
+                break;
+
+            case 3:
+                enrollCourse();
+                break;
+
+            case 4:
+                withdrawCourse();
+                break;
+
+            case 5:
+                removeStudent();
+                break;
+
+            case 6:
+                searchStudentRecord();
+                break;
+
+            case 7:
+                displayStudents();
+                break;
+
+            case 8:
+                displayHashTable();
+                break;
+
+            case 0:
+                cout << "Thank You for Using University Management System!\n";
+                break;
+
+            default:
+                cout << "Invalid Choice! Please Try Again.\n";
+        }
+
+    } while (choice != 0);
+
+    // Free allocated memory
+    while (head != NULL) {
+        Node* temp = head;
+        head = head->next;
+        delete temp;
+    }
+
+    return 0;
+}
