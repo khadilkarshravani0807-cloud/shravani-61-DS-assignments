@@ -1,81 +1,268 @@
 #include <iostream>
+#include <queue>
+#include <stack>
+#include <vector>
+#include <string>
+#include <limits>
 using namespace std;
 
-int main()
-{
-    int book[10];
-    int n = 0;
-    int choice;
-    int searchID;
+struct Call {
+    int callID;
+    string customerName;
+    string issue;
+    int priority;
+};
 
-    do
-    {
-        cout << "\n===== SMART LIBRARY =====";
-        cout << "\n1. Add Book";
-        cout << "\n2. Display Books";
-        cout << "\n3. Search Book";
-        cout << "\n4. Exit";
-        cout << "\nEnter your choice: ";
+// Priority Queue comparison
+struct Compare {
+    bool operator()(Call a, Call b) {
+        if (a.priority == b.priority)
+            return a.callID > b.callID;
+
+        return a.priority < b.priority;
+    }
+};
+
+// Data Structures
+queue<Call> normalQueue;
+priority_queue<Call, vector<Call>, Compare> priorityQueue;
+stack<Call> resolvedStack;
+
+int nextCallID = 1;
+
+// Recursive IVR Menu
+string IVR() {
+    int choice;
+
+    cout << "\n===== INTERACTIVE VOICE RESPONSE =====\n";
+    cout << "1. Billing Support\n";
+    cout << "2. Technical Support\n";
+    cout << "3. General Enquiry\n";
+    cout << "4. Repeat Menu\n";
+    cout << "0. Exit IVR\n";
+
+    cout << "Enter your choice: ";
+    cin >> choice;
+
+    switch (choice) {
+        case 1:
+            return "Billing Support";
+
+        case 2:
+            return "Technical Support";
+
+        case 3:
+            return "General Enquiry";
+
+        case 4:
+            return IVR();  // Recursive call
+
+        case 0:
+            return "IVR Exit";
+
+        default:
+            cout << "Invalid choice! Try again.\n";
+            return IVR();  // Recursive call
+    }
+}
+
+// Add Normal Customer Call
+void addNormalCall() {
+    Call c;
+
+    c.callID = nextCallID++;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "\nEnter Customer Name: ";
+    getline(cin, c.customerName);
+
+    c.issue = IVR();
+
+    if (c.issue == "IVR Exit") {
+        cout << "Call cancelled.\n";
+        return;
+    }
+
+    c.priority = 1;
+
+    normalQueue.push(c);
+
+    cout << "Customer call added to normal Queue!\n";
+    cout << "Call ID: " << c.callID << endl;
+}
+
+// Add Urgent Customer Call
+void addUrgentCall() {
+    Call c;
+
+    c.callID = nextCallID++;
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "\nEnter Customer Name: ";
+    getline(cin, c.customerName);
+
+    c.issue = IVR();
+
+    if (c.issue == "IVR Exit") {
+        cout << "Call cancelled.\n";
+        return;
+    }
+
+    cout << "Enter Priority (1-5, 5 is highest): ";
+    cin >> c.priority;
+
+    if (c.priority < 1 || c.priority > 5) {
+        cout << "Invalid priority! Call not added.\n";
+        return;
+    }
+
+    priorityQueue.push(c);
+
+    cout << "Urgent call added to Priority Queue!\n";
+    cout << "Call ID: " << c.callID << endl;
+}
+
+// Process Customer Call
+void processCall() {
+    Call c;
+
+    if (!priorityQueue.empty()) {
+        c = priorityQueue.top();
+        priorityQueue.pop();
+
+        cout << "\nProcessing URGENT Customer Call\n";
+    }
+    else if (!normalQueue.empty()) {
+        c = normalQueue.front();
+        normalQueue.pop();
+
+        cout << "\nProcessing Normal Customer Call\n";
+    }
+    else {
+        cout << "\nNo pending customer calls!\n";
+        return;
+    }
+
+    cout << "Call ID: " << c.callID << endl;
+    cout << "Customer Name: " << c.customerName << endl;
+    cout << "Issue: " << c.issue << endl;
+
+    cout << "Call resolved successfully!\n";
+
+    resolvedStack.push(c);
+}
+
+// Display Waiting Calls
+void displayWaitingCalls() {
+    cout << "\n===== WAITING URGENT CALLS =====\n";
+
+    if (priorityQueue.empty()) {
+        cout << "No urgent calls waiting.\n";
+    }
+    else {
+        priority_queue<Call, vector<Call>, Compare> temp = priorityQueue;
+
+        while (!temp.empty()) {
+            Call c = temp.top();
+            temp.pop();
+
+            cout << "ID: " << c.callID
+                 << " | Name: " << c.customerName
+                 << " | Priority: " << c.priority
+                 << " | Issue: " << c.issue << endl;
+        }
+    }
+
+    cout << "\n===== WAITING NORMAL CALLS =====\n";
+
+    if (normalQueue.empty()) {
+        cout << "No normal calls waiting.\n";
+    }
+    else {
+        queue<Call> temp = normalQueue;
+
+        while (!temp.empty()) {
+            Call c = temp.front();
+            temp.pop();
+
+            cout << "ID: " << c.callID
+                 << " | Name: " << c.customerName
+                 << " | Issue: " << c.issue << endl;
+        }
+    }
+}
+
+// Display Recently Resolved Calls
+void displayResolvedHistory() {
+    if (resolvedStack.empty()) {
+        cout << "\nNo resolved calls available!\n";
+        return;
+    }
+
+    cout << "\n===== RESOLVED CALL HISTORY =====\n";
+
+    stack<Call> temp = resolvedStack;
+
+    while (!temp.empty()) {
+        Call c = temp.top();
+        temp.pop();
+
+        cout << "Call ID: " << c.callID << endl;
+        cout << "Customer: " << c.customerName << endl;
+        cout << "Issue: " << c.issue << endl;
+        cout << "--------------------------\n";
+    }
+}
+
+// Main Function
+int main() {
+    int choice;
+
+    do {
+        cout << "\n===== SMART CUSTOMER SERVICE & CALL MANAGEMENT SYSTEM =====\n";
+
+        cout << "1. Add Normal Customer Call\n";
+        cout << "2. Add Urgent Customer Call\n";
+        cout << "3. Process Next Call\n";
+        cout << "4. Display Waiting Calls\n";
+        cout << "5. Display Resolved Call History\n";
+        cout << "0. Exit\n";
+
+        cout << "\nEnter Your Choice: ";
         cin >> choice;
 
-        if (choice == 1)
-        {
-            if (n < 10)
-            {
-                cout << "Enter Book ID: ";
-                cin >> book[n];
-                n++;
+        switch (choice) {
+            case 1:
+                addNormalCall();
+                break;
 
-                cout << "Book Added!";
-            }
-            else
-            {
-                cout << "Library is full!";
-            }
-        }
-        else if (choice == 2)
-        {
-            cout << "\nBooks in Library:\n";
+            case 2:
+                addUrgentCall();
+                break;
 
-            for (int i = 0; i < n; i++)
-            {
-                cout << book[i] << endl;
-            }
-        }
-        else if (choice == 3)
-        {
-            cout << "Enter Book ID to search: ";
-            cin >> searchID;
+            case 3:
+                processCall();
+                break;
 
-            bool found = false;
+            case 4:
+                displayWaitingCalls();
+                break;
 
-            for (int i = 0; i < n; i++)
-            {
-                if (book[i] == searchID)
-                {
-                    found = true;
-                }
-            }
+            case 5:
+                displayResolvedHistory();
+                break;
 
-            if (found)
-            {
-                cout << "Book Found!";
-            }
-            else
-            {
-                cout << "Book Not Found!";
-            }
-        }
-        else if (choice == 4)
-        {
-            cout << "Thank you!";
-        }
-        else
-        {
-            cout << "Invalid Choice!";
+            case 0:
+                cout << "Thank you for using Customer Service System!\n";
+                break;
+
+            default:
+                cout << "Invalid choice! Please try again.\n";
         }
 
-    } while (choice != 4);
+    } while (choice != 0);
 
     return 0;
 }
