@@ -1,22 +1,325 @@
 #include <iostream>
+#include <string>
+#include <vector>
+#include <list>
+#include <limits>
 using namespace std;
 
-int main()
-{
-    int rollNo[5];
+// Structure for Product Details
+struct Product {
+    int productID;
+    string productName;
+    string category;
+    float price;
+    int quantity;
+};
 
-    cout << "Enter Roll Numbers of 5 students:\n";
+// Linked List Node
+struct Node {
+    Product data;
+    Node* next;
 
-    for (int i = 0; i < 5; i++)
-    {
-        cin >> rollNo[i];
+    Node(Product p) {
+        data = p;
+        next = NULL;
+    }
+};
+
+const int TABLE_SIZE = 10;
+
+// Linked List Head
+Node* head = NULL;
+
+// Hash Table using Chaining
+vector<list<Node*> > hashTable(TABLE_SIZE);
+
+// Hash Function
+int hashFunction(int id) {
+    return id % TABLE_SIZE;
+}
+
+// Search Product using Hash Table
+Node* searchProduct(int id) {
+    int index = hashFunction(id);
+
+    for (Node* node : hashTable[index]) {
+        if (node->data.productID == id) {
+            return node;
+        }
     }
 
-    cout << "\nStudent Roll Numbers:\n";
+    return NULL;
+}
 
-    for (int i = 0; i < 5; i++)
-    {
-        cout << rollNo[i] << endl;
+// Add New Product
+void addProduct() {
+    Product p;
+
+    cout << "\nEnter Product ID: ";
+    cin >> p.productID;
+
+    if (p.productID <= 0) {
+        cout << "Product ID must be positive!\n";
+        return;
+    }
+
+    if (searchProduct(p.productID) != NULL) {
+        cout << "Product ID already exists!\n";
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter Product Name: ";
+    getline(cin, p.productName);
+
+    cout << "Enter Product Category: ";
+    getline(cin, p.category);
+
+    cout << "Enter Product Price: ";
+    cin >> p.price;
+
+    cout << "Enter Product Quantity: ";
+    cin >> p.quantity;
+
+    if (p.price < 0 || p.quantity < 0) {
+        cout << "Price and quantity cannot be negative!\n";
+        return;
+    }
+
+    // Create new Linked List Node
+    Node* newNode = new Node(p);
+
+    // Insert into Linked List
+    newNode->next = head;
+    head = newNode;
+
+    // Insert into Hash Table using Chaining
+    int index = hashFunction(p.productID);
+    hashTable[index].push_back(newNode);
+
+    cout << "\nProduct Added Successfully!\n";
+}
+
+// Update Product Details
+void updateProduct() {
+    int id;
+
+    cout << "\nEnter Product ID to Update: ";
+    cin >> id;
+
+    Node* node = searchProduct(id);
+
+    if (node == NULL) {
+        cout << "Product Not Found!\n";
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter New Product Name: ";
+    getline(cin, node->data.productName);
+
+    cout << "Enter New Category: ";
+    getline(cin, node->data.category);
+
+    cout << "Enter New Price: ";
+    cin >> node->data.price;
+
+    cout << "Enter New Quantity: ";
+    cin >> node->data.quantity;
+
+    if (node->data.price < 0 || node->data.quantity < 0) {
+        cout << "Invalid price or quantity!\n";
+        return;
+    }
+
+    cout << "\nProduct Updated Successfully!\n";
+}
+
+// Remove Discontinued Product
+void removeProduct() {
+    int id;
+
+    cout << "\nEnter Product ID to Remove: ";
+    cin >> id;
+
+    Node* target = searchProduct(id);
+
+    if (target == NULL) {
+        cout << "Product Not Found!\n";
+        return;
+    }
+
+    // Remove from Hash Table
+    int index = hashFunction(id);
+    hashTable[index].remove(target);
+
+    // Remove from Linked List
+    if (head == target) {
+        head = head->next;
+    }
+    else {
+        Node* temp = head;
+
+        while (temp->next != target) {
+            temp = temp->next;
+        }
+
+        temp->next = target->next;
+    }
+
+    delete target;
+
+    cout << "Product Removed Successfully!\n";
+}
+
+// Search Product
+void searchProductRecord() {
+    int id;
+
+    cout << "\nEnter Product ID to Search: ";
+    cin >> id;
+
+    Node* node = searchProduct(id);
+
+    if (node == NULL) {
+        cout << "Product Not Found!\n";
+        return;
+    }
+
+    cout << "\n===== PRODUCT DETAILS =====\n";
+    cout << "Product ID: " << node->data.productID << endl;
+    cout << "Product Name: " << node->data.productName << endl;
+    cout << "Category: " << node->data.category << endl;
+    cout << "Price: " << node->data.price << endl;
+    cout << "Quantity: " << node->data.quantity << endl;
+}
+
+// Display All Available Products
+void displayProducts() {
+    if (head == NULL) {
+        cout << "\nNo Products Available!\n";
+        return;
+    }
+
+    Node* temp = head;
+    bool found = false;
+
+    cout << "\n===== AVAILABLE PRODUCT CATALOG =====\n";
+
+    while (temp != NULL) {
+
+        if (temp->data.quantity > 0) {
+            cout << "\nProduct ID: "
+                 << temp->data.productID << endl;
+
+            cout << "Product Name: "
+                 << temp->data.productName << endl;
+
+            cout << "Category: "
+                 << temp->data.category << endl;
+
+            cout << "Price: "
+                 << temp->data.price << endl;
+
+            cout << "Quantity: "
+                 << temp->data.quantity << endl;
+
+            cout << "----------------------------\n";
+
+            found = true;
+        }
+
+        temp = temp->next;
+    }
+
+    if (!found) {
+        cout << "No products currently in stock!\n";
+    }
+}
+
+// Display Hash Table
+void displayHashTable() {
+    cout << "\n===== HASH TABLE (CHAINING) =====\n";
+
+    for (int i = 0; i < TABLE_SIZE; i++) {
+        cout << "Index " << i << ": ";
+
+        if (hashTable[i].empty()) {
+            cout << "Empty";
+        }
+        else {
+            for (Node* node : hashTable[i]) {
+                cout << node->data.productID << " -> ";
+            }
+
+            cout << "NULL";
+        }
+
+        cout << endl;
+    }
+}
+
+// Main Function
+int main() {
+    int choice;
+
+    do {
+        cout << "\n===== E-COMMERCE PRODUCT CATALOG & INVENTORY SYSTEM =====\n";
+
+        cout << "1. Add New Product\n";
+        cout << "2. Update Product Details\n";
+        cout << "3. Remove Discontinued Product\n";
+        cout << "4. Search Product\n";
+        cout << "5. Display All Available Products\n";
+        cout << "6. Display Hash Table\n";
+        cout << "0. Exit\n";
+
+        cout << "\nEnter Your Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+
+            case 1:
+                addProduct();
+                break;
+
+            case 2:
+                updateProduct();
+                break;
+
+            case 3:
+                removeProduct();
+                break;
+
+            case 4:
+                searchProductRecord();
+                break;
+
+            case 5:
+                displayProducts();
+                break;
+
+            case 6:
+                displayHashTable();
+                break;
+
+            case 0:
+                cout << "Thank You for Using E-Commerce System!\n";
+                break;
+
+            default:
+                cout << "Invalid Choice! Please Try Again.\n";
+        }
+
+    } while (choice != 0);
+
+    // Free allocated memory
+    while (head != NULL) {
+        Node* temp = head;
+        head = head->next;
+        delete temp;
     }
 
     return 0;
